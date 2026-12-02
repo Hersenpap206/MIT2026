@@ -282,7 +282,7 @@ def meten(args) -> None:
                 opname, onset = neem_op(mp3, in_dev, out_dev, args.voorloop, args.naloop,
                                         args.demping_db)
                 niveau = meet_niveaus(opname, onset, aanloop)
-                naam = f"{conditie}_{uid}.wav"
+                naam = f"{conditie}_{args.stijl}_d{args.afstand_m:g}_{uid}.wav"
                 sf.write(str(uit / naam), opname, OPNAME_SR, subtype="PCM_16")
                 rij = {"conditie": conditie, "uiting_id": uid, "categorie": categorie,
                        "referentietekst": tekst, "wav_path": naam,
@@ -325,12 +325,17 @@ def fluisteren(args) -> None:
 
     print(f"opnemen via {sd.query_devices(in_dev)['name'].strip()}")
     print(f"{len(rijen)} zinnen x {len(condities)} condities\n")
-    print("Ga op ongeveer 1,0 meter van de microfoon zitten en fluister de zin zoals een client")
-    print("dat 's nachts zou doen. Tijdens 'stil' mag er geen geluid zijn: dat stuk is de")
-    print("ruismeting. Na afloop kun je een opname overdoen met r.\n")
+    HOE = {"gefluisterd": "fluister de zin zoals een client dat 's nachts zou doen",
+           "normaal": "spreek de zin op gewone sterkte uit",
+           "emotioneel": "spreek de zin uit met de lading die er 's nachts bij hoort"}
+    print(f"Ga op ongeveer {args.afstand_m:g} meter van de microfoon zitten en "
+          f"{HOE[args.stijl]}.")
+    print("Tijdens 'stil' mag er geen geluid zijn: dat stuk is de ruismeting.")
+    print("Na afloop kun je een opname overdoen met r.\n")
 
     log = uit / "fluister_manifest.csv"
-    velden = (["conditie", "uiting_id", "categorie", "referentietekst", "wav_path"]
+    velden = (["conditie", "uiting_id", "categorie", "stijl", "afstand_m",
+               "referentietekst", "wav_path"]
               + [f"k{k}_{veld}" for k in range(KANALEN) for veld in ("ruis", "spraak", "snr")])
     with log.open("w", newline="", encoding="utf-8") as fh:
         schrijver = csv.DictWriter(fh, fieldnames=velden)
@@ -366,6 +371,7 @@ def fluisteren(args) -> None:
                 naam = f"{conditie}_{uid}.wav"
                 sf.write(str(uit / naam), opname, OPNAME_SR, subtype="PCM_16")
                 rij = {"conditie": conditie, "uiting_id": uid, "categorie": categorie,
+                       "stijl": args.stijl, "afstand_m": args.afstand_m,
                        "referentietekst": tekst, "wav_path": naam}
                 for k in range(KANALEN):
                     for veld in ("ruis", "spraak", "snr"):
@@ -429,6 +435,11 @@ def main() -> None:
     pf.add_argument("--alleen", type=int, default=0, help="eerste N zinnen (proefrun)")
     pf.add_argument("--spreek-s", type=float, default=5.0, help="opnametijd voor de zin")
     pf.add_argument("--rust-s", type=float, default=5.0)
+    pf.add_argument("--stijl", default="gefluisterd",
+                    choices=["gefluisterd", "normaal", "emotioneel"],
+                    help="hoe de zinnen worden uitgesproken; komt in het manifest")
+    pf.add_argument("--afstand-m", type=float, default=1.0,
+                    help="afstand tot de microfoon in meters; komt in het manifest")
     pf.add_argument("--ruis-referentie", type=float, default=-60.7,
                     help="ruisvloer op de ruwe microfoons in de meetnacht van 12-13 november; "
                          "wijkt de meting daar ver vanaf, dan is de kamer niet op nachtniveau")
